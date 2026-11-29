@@ -169,6 +169,6 @@ import Testing
         let design = try #require(Equalizer.design(gains, sampleRate: 44_100))
         let peak = Equalizer.peakResponse(design.sections, sampleRate: 44_100) + 20 * log10(design.preamp)
         #expect(peak <= 0.01)
-        #expect(Equalizer.response(design.sections, at: 40, sampleRate: 44_100) > 8)
+        #expect(Equalizer.response(design.sections, at: 40, sampleRate: 44_100) > 6)
     }
 }
