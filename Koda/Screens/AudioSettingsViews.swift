@@ -95,7 +95,7 @@ struct BassBoostSlider: View {
         let amount = Binding<Double>(
             get: { player.equalizer == .custom ? Double(max(0, player.customEqualizer[0]) / (Self.shape[0] * 2)) : 0 },
             set: { value in
-                var bands = Array(repeating: Float(0), count: Equalizer.frequencies.count)
+                var bands = Array(repeating: Float(0), count: player.customEqualizer.count)
                 for (index, gain) in Self.shape.enumerated() { bands[index] = gain * 2 * Float(value) }
                 player.customEqualizer = bands
                 player.equalizer = value == 0 ? .off : .custom
