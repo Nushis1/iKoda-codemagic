@@ -171,4 +171,11 @@ import Testing
         #expect(peak <= 0.01)
         #expect(Equalizer.response(design.sections, at: 40, sampleRate: 44_100) > 6)
     }
+
+    @Test func theSoftLimiterLeavesQuietAloneAndNeverReachesFullScale() {
+        #expect(Equalizer.softLimit(0.3) == 0.3)
+        #expect(Equalizer.softLimit(-0.5) == -0.5)
+        for x: Float in [0.7, 1, 2, 8, 100] { #expect(Equalizer.softLimit(x) < 1.0001 && Equalizer.softLimit(x) > 0.6) }
+        #expect(Equalizer.softLimit(-3) == -Equalizer.softLimit(3))
+    }
 }

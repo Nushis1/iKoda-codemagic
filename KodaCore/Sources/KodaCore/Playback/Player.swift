@@ -109,7 +109,7 @@ public final class Player {
         didSet {
             persistSettings()
             guard equalizer != oldValue else { return }
-            TransitionDSP.setEqualizer(equalizerGains)
+            TransitionDSP.setEqualizer(equalizerGains, boost: equalizerBoost)
             if equalizer != .off { giveLoadedSongsChannels() }
         }
     }
@@ -123,11 +123,19 @@ public final class Player {
             if clamped != customEqualizer { customEqualizer = clamped; return }
             persistSettings()
             guard equalizer == .custom, customEqualizer != oldValue else { return }
-            TransitionDSP.setEqualizer(equalizerGains)
+            TransitionDSP.setEqualizer(equalizerGains, boost: equalizerBoost)
             giveLoadedSongsChannels()
         }
     }
-    public static let maxBandGain: Float = 12
+    public static let maxBandGain: Float = 15
+
+    /// The low bands at full Bass Boost: the Bass Booster preset's shape, two and a half times as deep.
+    public static let bassBoostShape: [Float] = [5.5, 4.5, 3.5, 2.5, 1].map { $0 * 2.5 }
+
+    /// How far Bass Boost is turned up, 0 to 1, read from the custom curve's lowest band. Above 0 the song is also made louder.
+    public var equalizerBoost: Float {
+        equalizer == .custom ? min(1, max(0, customEqualizer[0]) / Self.bassBoostShape[0]) : 0
+    }
 
     /// The curve being played: the preset's, or the custom one.
     public var equalizerGains: [Float] { equalizer == .custom ? customEqualizer : equalizer.gains }

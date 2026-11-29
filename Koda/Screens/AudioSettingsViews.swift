@@ -88,15 +88,14 @@ struct AudioQualitySettingsView: View {
 /// (the Custom preset); all the way down turns the equalizer off again.
 struct BassBoostSlider: View {
     @Environment(Player.self) private var player
-    /// The lows' curve a full boost follows: the Bass Booster preset's shape, doubled.
-    private static let shape: [Float] = [5.5, 4.5, 3.5, 2.5, 1]
+    private static let shape = Player.bassBoostShape
 
     var body: some View {
         let amount = Binding<Double>(
-            get: { player.equalizer == .custom ? Double(max(0, player.customEqualizer[0]) / (Self.shape[0] * 2)) : 0 },
+            get: { player.equalizer == .custom ? Double(max(0, player.customEqualizer[0]) / Self.shape[0]) : 0 },
             set: { value in
                 var bands = Array(repeating: Float(0), count: player.customEqualizer.count)
-                for (index, gain) in Self.shape.enumerated() { bands[index] = gain * 2 * Float(value) }
+                for (index, gain) in Self.shape.enumerated() { bands[index] = gain * Float(value) }
                 player.customEqualizer = bands
                 player.equalizer = value == 0 ? .off : .custom
             })

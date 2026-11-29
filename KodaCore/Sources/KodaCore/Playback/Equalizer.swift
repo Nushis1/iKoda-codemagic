@@ -72,6 +72,15 @@ public enum EqualizerPreset: String, CaseIterable, Identifiable, Sendable {
 nonisolated enum Equalizer {
     static let frequencies: [Float] = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
 
+    /// Passes quiet samples untouched and bends louder ones smoothly toward full scale, so a boosted song never clips.
+    static func softLimit(_ x: Float) -> Float {
+        let knee: Float = 0.6
+        let magnitude = abs(x)
+        guard magnitude > knee else { return x }
+        let limited = knee + (1 - knee) * tanh((magnitude - knee) / (1 - knee))
+        return x < 0 ? -limited : limited
+    }
+
     struct Design {
         var sections: [Biquad.Coefficients]
         /// Linear gain applied after the sections.

@@ -47,6 +47,8 @@ final class TransitionDSP: @unchecked Sendable {
     private var equalizerVersion = -1
     private var equalizer: Equalizer.Design?
     private var equalizerStages: [[Biquad]] = []
+    /// Linear makeup gain while Bass Boost is on; 0 when it is off (the curve's headroom cut applies instead).
+    private var boostGain: Float = 0
 
     init(label: String) {
         self.label = label
@@ -81,11 +83,13 @@ final class TransitionDSP: @unchecked Sendable {
     // MARK: Equalizer
 
     /// One curve for every channel: a change reaches the playing song at its next block.
-    private static let equalizerGains = OSAllocatedUnfairLock(initialState: (gains: [Float](), version: 0))
+    private static let equalizerGains = OSAllocatedUnfairLock(initialState: (gains: [Float](), boost: Float(0), version: 0))
 
-    static func setEqualizer(_ gains: [Float]) {
+    /// `boost` (0...1) is Bass Boost: the song is made louder instead of quieter, up to +6 dB, and a soft limiter keeps it from clipping.
+    static func setEqualizer(_ gains: [Float], boost: Float = 0) {
         equalizerGains.withLock {
             $0.gains = gains
+            $0.boost = boost
             $0.version += 1
         }
     }
@@ -257,6 +261,7 @@ final class TransitionDSP: @unchecked Sendable {
     private func applyEqualizer(_ buffers: UnsafeMutableBufferPointer<AudioBuffer>, frames: Int) {
         if let fresh = Self.equalizerGains.withLockIfAvailable({ $0.version == equalizerVersion ? nil : $0 }), let fresh {
             equalizerVersion = fresh.version
+            boostGain = fresh.boost > 0 ? pow(10, 6 * min(1, fresh.boost) / 20) : 0
             equalizer = Equalizer.design(fresh.gains, sampleRate: sampleRate)
             let count = equalizer?.sections.count ?? 0
             let channels = lowPassStage.count
@@ -270,7 +275,8 @@ final class TransitionDSP: @unchecked Sendable {
             }
         }
         guard let equalizer else { return }
-        let preamp = equalizer.preamp
+        let boosted = boostGain > 0
+        let preamp = boosted ? boostGain : equalizer.preamp
         let sections = equalizer.sections.count
         for (c, buffer) in buffers.enumerated() {
             guard let data = buffer.mData?.assumingMemoryBound(to: Float.self) else { continue }
@@ -282,7 +288,7 @@ final class TransitionDSP: @unchecked Sendable {
                     let index = i * stride + ch
                     var x = data[index]
                     for s in 0..<sections { x = equalizerStages[channel][s].run(x) }
-                    data[index] = x * preamp
+                    data[index] = boosted ? Equalizer.softLimit(x * preamp) : x * preamp
                 }
             }
         }
