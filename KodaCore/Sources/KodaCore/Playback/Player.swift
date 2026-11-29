@@ -117,8 +117,10 @@ public final class Player {
     /// The ten bands (see `Equalizer.frequencies`) of the listener's own curve, in decibels, played while the preset is Custom.
     public var customEqualizer: [Float] = Array(repeating: 0, count: Equalizer.frequencies.count) {
         didSet {
+            // On an @Observable class the assignment re-enters this observer, so each one must end the recursion: only when something is wrong, and then `return`.
             if customEqualizer.count != Equalizer.frequencies.count { customEqualizer = oldValue; return }
-            customEqualizer = customEqualizer.map { min(Self.maxBandGain, max(-Self.maxBandGain, $0)) }
+            let clamped = customEqualizer.map { min(Self.maxBandGain, max(-Self.maxBandGain, $0)) }
+            if clamped != customEqualizer { customEqualizer = clamped; return }
             persistSettings()
             guard equalizer == .custom, customEqualizer != oldValue else { return }
             TransitionDSP.setEqualizer(equalizerGains)
@@ -135,7 +137,7 @@ public final class Player {
     public var playbackSpeed: Double = 1 {
         didSet {
             let clamped = min(Self.speeds.upperBound, max(Self.speeds.lowerBound, (playbackSpeed * 20).rounded() / 20))
-            if clamped != playbackSpeed { playbackSpeed = clamped }
+            if clamped != playbackSpeed { playbackSpeed = clamped; return }
             persistSettings()
             guard playbackSpeed != oldValue else { return }
             applySpeed()
