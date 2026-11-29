@@ -109,9 +109,51 @@ public final class Player {
         didSet {
             persistSettings()
             guard equalizer != oldValue else { return }
-            TransitionDSP.setEqualizer(equalizer.gains)
+            TransitionDSP.setEqualizer(equalizerGains)
             if equalizer != .off { giveLoadedSongsChannels() }
         }
+    }
+
+    /// The ten bands (see `Equalizer.frequencies`) of the listener's own curve, in decibels, played while the preset is Custom.
+    public var customEqualizer: [Float] = Array(repeating: 0, count: Equalizer.frequencies.count) {
+        didSet {
+            if customEqualizer.count != Equalizer.frequencies.count { customEqualizer = oldValue; return }
+            customEqualizer = customEqualizer.map { min(Self.maxBandGain, max(-Self.maxBandGain, $0)) }
+            persistSettings()
+            guard equalizer == .custom, customEqualizer != oldValue else { return }
+            TransitionDSP.setEqualizer(equalizerGains)
+            giveLoadedSongsChannels()
+        }
+    }
+    public static let maxBandGain: Float = 12
+
+    /// The curve being played: the preset's, or the custom one.
+    public var equalizerGains: [Float] { equalizer == .custom ? customEqualizer : equalizer.gains }
+
+    /// How fast songs play, 0.5 to 2 times; the pitch stays where it is. A change reaches the song
+    /// playing now, except during an AutoMix handover (it keeps its rate until the next song starts).
+    public var playbackSpeed: Double = 1 {
+        didSet {
+            let clamped = min(Self.speeds.upperBound, max(Self.speeds.lowerBound, (playbackSpeed * 20).rounded() / 20))
+            if clamped != playbackSpeed { playbackSpeed = clamped }
+            persistSettings()
+            guard playbackSpeed != oldValue else { return }
+            applySpeed()
+        }
+    }
+    public static let speeds = 0.5...2.0
+
+    private func applySpeed() {
+        let rate = Float(playbackSpeed)
+        avPlayer.defaultRate = rate
+        standby?.player.defaultRate = rate
+        guard transitionTask == nil else { return }
+        heardRate = playbackSpeed
+        autoMixPlan = nil
+        if avPlayer.rate != 0 { avPlayer.rate = rate }
+        sampleTime()
+        updateNowPlaying()
+        armCrossfade()
     }
 
     /// Stream quality on Wi‑Fi and other unmetered networks.
@@ -386,8 +428,8 @@ public final class Player {
             restoreStallWaiting()
             // From a standstill it plays at its own tempo again (`play` is rate 1), which is safe
             // where changing it while playing isn't; the coming transition is planned anew for it.
-            let wasStretched = heardRate != 1
-            heardRate = 1
+            let wasStretched = heardRate != playbackSpeed
+            heardRate = playbackSpeed
             avPlayer.play()
             if wasStretched { armCrossfade() }
         }
@@ -677,6 +719,7 @@ public final class Player {
                 // Paused, it still buffers, so it can start the moment the fade does.
                 let player = AVQueuePlayer()
                 player.isMuted = isMuted
+                player.defaultRate = Float(playbackSpeed)
                 // AutoMix starts it at a set moment on the clock, which needs it not to wait on its own.
                 if withMix { player.automaticallyWaitsToMinimizeStalling = false }
                 player.insert(item, after: nil)
@@ -815,8 +858,8 @@ public final class Player {
         guard let next = standby else { return }
         standby = nil
         autoMixPlan = nil
-        // `play` below starts it at its own tempo.
-        heardRate = 1
+        // `play` below starts it at its own tempo, the listener's speed.
+        heardRate = playbackSpeed
         retireMain(fading: fade)
         adopt(next.player)
         currentStream = next.stream
@@ -878,6 +921,7 @@ public final class Player {
     private func adopt(_ player: AVQueuePlayer) {
         avPlayer = player
         player.isMuted = isMuted
+        player.defaultRate = Float(playbackSpeed)
         player.actionAtItemEnd = stopsAtEndOfSong ? .pause : .advance
         attach(player)
     }
@@ -1668,6 +1712,8 @@ public final class Player {
         UserDefaults.standard.set(crossfadeDuration, forKey: "koda.crossfadeDuration")
         UserDefaults.standard.set(autoMix, forKey: "koda.autoMix")
         UserDefaults.standard.set(equalizer.rawValue, forKey: "koda.equalizer")
+        UserDefaults.standard.set(customEqualizer.map(Double.init), forKey: "koda.equalizer.custom")
+        UserDefaults.standard.set(playbackSpeed, forKey: "koda.playbackSpeed")
         UserDefaults.standard.set(unmeteredQuality.rawValue, forKey: "koda.streaming.unmetered")
         UserDefaults.standard.set(meteredQuality.rawValue, forKey: "koda.streaming.metered")
     }
@@ -1685,6 +1731,10 @@ public final class Player {
         let savedEqualizer = defaults.string(forKey: "koda.equalizer").flatMap(EqualizerPreset.init(rawValue:))
         let savedUnmetered = defaults.string(forKey: "koda.streaming.unmetered").flatMap(StreamQuality.init(rawValue:))
         let savedMetered = defaults.string(forKey: "koda.streaming.metered").flatMap(StreamQuality.init(rawValue:))
+        let savedCustom = (defaults.array(forKey: "koda.equalizer.custom") as? [Double])?.map(Float.init)
+        let savedSpeed = defaults.object(forKey: "koda.playbackSpeed") as? Double
+        if let savedCustom, savedCustom.count == Equalizer.frequencies.count { customEqualizer = savedCustom }
+        if let savedSpeed { playbackSpeed = savedSpeed }
         if let savedEqualizer { equalizer = savedEqualizer }
         if let savedUnmetered { unmeteredQuality = savedUnmetered }
         if let savedMetered { meteredQuality = savedMetered }

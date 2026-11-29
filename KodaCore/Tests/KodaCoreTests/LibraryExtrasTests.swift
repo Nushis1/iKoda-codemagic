@@ -115,7 +115,7 @@ import Testing
     }
 
     @Test func headroomKeepsTheCurveAtOrUnderFullScale() throws {
-        for preset in EqualizerPreset.allCases where preset != .off {
+        for preset in EqualizerPreset.allCases where preset != .off && preset != .custom {
             let design = try #require(Equalizer.design(preset.gains, sampleRate: 44_100))
             let peak = Equalizer.peakResponse(design.sections, sampleRate: 44_100) + 20 * log10(design.preamp)
             #expect(peak <= 0.01, "\(preset.title) peaks at \(peak) dB")
@@ -162,5 +162,13 @@ import Testing
         library.removeFromHistory(run)
         #expect(library.history.isEmpty)
         #expect(library.recent.isEmpty)
+    }
+
+    @Test func aBoostedBassCurveStaysUnderFullScaleAtTheMaximum() throws {
+        let gains: [Float] = [11, 9, 7, 5, 2, 0, 0, 0, 0, 0]
+        let design = try #require(Equalizer.design(gains, sampleRate: 44_100))
+        let peak = Equalizer.peakResponse(design.sections, sampleRate: 44_100) + 20 * log10(design.preamp)
+        #expect(peak <= 0.01)
+        #expect(Equalizer.response(design.sections, at: 40, sampleRate: 44_100) > 8)
     }
 }

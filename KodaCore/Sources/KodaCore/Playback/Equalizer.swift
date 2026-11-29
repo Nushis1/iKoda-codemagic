@@ -4,7 +4,7 @@ import Foundation
 /// an octave apart, from 32 Hz to 16 kHz.
 public enum EqualizerPreset: String, CaseIterable, Identifiable, Sendable {
     case off, acoustic, bassBooster, bassReducer, classical, dance, deep, electronic, hipHop, jazz, latin,
-         loudness, lounge, piano, pop, rnb, rock, smallSpeakers, spokenWord, trebleBooster, trebleReducer, vocalBooster
+         loudness, lounge, piano, pop, rnb, rock, smallSpeakers, spokenWord, trebleBooster, trebleReducer, vocalBooster, custom
 
     public var id: Self { self }
 
@@ -32,6 +32,7 @@ public enum EqualizerPreset: String, CaseIterable, Identifiable, Sendable {
         case .trebleBooster: "Treble Booster"
         case .trebleReducer: "Treble Reducer"
         case .vocalBooster: "Vocal Booster"
+        case .custom: "Bass Boost"
         }
     }
 
@@ -60,6 +61,8 @@ public enum EqualizerPreset: String, CaseIterable, Identifiable, Sendable {
         case .trebleBooster: [0, 0, 0, 0, 0, 1, 2.5, 3.5, 4.5, 5.5]
         case .trebleReducer: [0, 0, 0, 0, 0, -1, -2.5, -3.5, -4.5, -5.5]
         case .vocalBooster: [-1.5, -3, -3, 1.5, 3.5, 3.5, 3, 1.5, 0, -1.5]
+        // The listener's own bands live in the player (`Player.customEqualizer`).
+        case .custom: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
         }
     }
 }

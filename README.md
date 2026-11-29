@@ -107,6 +107,8 @@ If Sideloadly fails on a free Apple ID (free accounts have a small limit on app 
 <h1>Your library</h1>
 
 - Liked songs, saved albums, playlists and artists, and playlists of your own, with a photo and a description
+- **Bass Boost**: one slider that adds bass
+- **Playback speed**: 0.5× to 2× with the pitch kept, from the Now Playing menu
 - **Lock a playlist with Face ID**: it opens and plays only after you unlock it
 - **Play This Song** plays one song of a playlist on its own, followed by its radio; tapping a song in Your Library search does the same
 - **Find Duplicates** and **Suggested Songs** in a playlist, and **Pins** at the top of Library

@@ -192,6 +192,7 @@ struct NowPlayingView: View {
                     SongMenuItems(song: song)
                     Section {
                         SleepTimerMenu()
+                        PlaybackSpeedMenu()
                         if panel == .lyrics { LyricsTimingMenu(songId: song.id) }
                     }
                 } label: {

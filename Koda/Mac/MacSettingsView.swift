@@ -461,10 +461,17 @@ private struct MacPlaybackPane: View {
         MacSettingsGroup(title: "Sound", footer: "Data Saver streams use about a third of the data, and Low Data Mode always uses it. Downloads and songs kept as you play them are always high quality.") {
             MacSettingsRow(title: "Equalizer", detail: "Shapes every song you play. Boosted songs play a little quieter, so loud ones never distort.") {
                 Picker("Equalizer", selection: $player.equalizer) {
-                    ForEach(EqualizerPreset.allCases) { preset in
+                    ForEach(EqualizerPreset.allCases.filter { $0 != .custom }) { preset in
                         Text(preset.title).tag(preset)
                         if preset == .off { Divider() }
                     }
+                }
+                .labelsHidden()
+                .fixedSize()
+            }
+            MacSettingsRow(title: "Playback speed", detail: "Every song plays at this speed, with its pitch kept.") {
+                Picker("Playback speed", selection: $player.playbackSpeed) {
+                    ForEach(PlaybackSpeedView.presets, id: \.self) { Text(PlaybackSpeedView.label($0)).tag($0) }
                 }
                 .labelsHidden()
                 .fixedSize()
