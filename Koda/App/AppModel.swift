@@ -20,6 +20,8 @@ final class AppModel {
     private(set) var home: HomeModel
     /// The songs Discover offers, from the swipes the active profile has made.
     let discover: DiscoverModel
+    /// Koda Wrapped: the day listening started (kept in the Keychain) and which month the listener has seen.
+    let wrapped = WrappedModel()
     let settings = AppSettings()
     let downloads: Downloads
     let lastFM: LastFM

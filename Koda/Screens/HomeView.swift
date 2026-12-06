@@ -276,6 +276,7 @@ struct HomeView: View {
 
     var body: some View {
         ScrollView {
+            WrappedBanner()
             Group {
                 switch model.state {
                 case .loading:
@@ -323,6 +324,9 @@ struct HomeView: View {
         }
         // A snapshot from the last launch shows at once; the fresh Home replaces it in place.
         .task { if model.needsRefresh { await load() } }
+        // Koda Wrapped counts its months from the first play; Home is where it notices one.
+        .task { app.wrapped.refresh(history: library.history) }
+        .onChange(of: library.history.count) { app.wrapped.refresh(history: library.history) }
     }
 
     @ViewBuilder

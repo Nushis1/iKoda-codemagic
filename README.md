@@ -128,6 +128,7 @@ Koda has two modes, as Koda for Android does. Switch between them from the butto
 ### Your library
 
 - Liked songs, saved albums, playlists and artists, and playlists of your own, with a photo and a description
+- **Koda Wrapped**: a story-style recap of each month of listening, counted from your first play and kept across reinstalls
 - **Bass Boost**: one slider that adds bass
 - **Playback speed**: 0.5× to 2× with the pitch kept, from the Now Playing menu
 - **Lock a playlist with Face ID**: it opens and plays only after you unlock it

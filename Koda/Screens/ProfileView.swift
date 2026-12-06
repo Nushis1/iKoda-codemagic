@@ -468,6 +468,7 @@ struct StatsView: View {
         let summary = ListeningSummary(library: library, days: range.days)
         return ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                WrappedArchive()
                 Picker("Range", selection: $range) {
                     ForEach(Span.allCases) { Text($0.rawValue).tag($0) }
                 }
