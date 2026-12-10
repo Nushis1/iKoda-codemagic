@@ -10,6 +10,7 @@ import WidgetKit
 struct KodaWidgets: WidgetBundle {
     var body: some Widget {
         QuickPlayWidget()
+        OpenKodaWidget()
         #if !targetEnvironment(macCatalyst)
         LikedSongsControl()
         PlayPauseControl()
@@ -143,6 +144,125 @@ struct QuickPlayView: View {
 
     private var background: some View {
         LinearGradient(colors: [.kodaLight, .koda], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+}
+
+// MARK: - Open Koda
+
+/// The look of the Open Koda widget.
+enum KodaIconStyle: String, AppEnum {
+    case appIcon
+    case heart
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Icon"
+    static let caseDisplayRepresentations: [KodaIconStyle: DisplayRepresentation] = [
+        .appIcon: "Koda icon",
+        .heart: "Heart",
+    ]
+}
+
+/// Long-press the widget, then Edit Widget: which icon it shows.
+struct OpenKodaIntent: WidgetConfigurationIntent {
+    static let title: LocalizedStringResource = "Open Koda"
+    static let description = IntentDescription("Opens Koda. Choose the Koda icon or a heart.")
+
+    @Parameter(title: "Icon", default: .appIcon)
+    var icon: KodaIconStyle
+}
+
+struct OpenKodaEntry: TimelineEntry {
+    let date: Date
+    let icon: KodaIconStyle
+}
+
+struct OpenKodaProvider: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> OpenKodaEntry { OpenKodaEntry(date: .now, icon: .appIcon) }
+    func snapshot(for configuration: OpenKodaIntent, in context: Context) async -> OpenKodaEntry {
+        OpenKodaEntry(date: .now, icon: configuration.icon)
+    }
+    func timeline(for configuration: OpenKodaIntent, in context: Context) async -> Timeline<OpenKodaEntry> {
+        Timeline(entries: [OpenKodaEntry(date: .now, icon: configuration.icon)], policy: .never)
+    }
+}
+
+/// Koda's icon, or a heart, on the Lock Screen or Home Screen; tapping it opens Koda.
+struct OpenKodaWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "OpenKoda", intent: OpenKodaIntent.self, provider: OpenKodaProvider()) { entry in
+            OpenKodaView(icon: entry.icon)
+        }
+        .configurationDisplayName("Koda Icon")
+        .description("Opens Koda. Edit the widget to show the Koda icon or a heart.")
+        .supportedFamilies(Self.families)
+    }
+
+    private static var families: [WidgetFamily] {
+        #if targetEnvironment(macCatalyst)
+        [.systemSmall]
+        #else
+        [.accessoryCircular, .systemSmall]
+        #endif
+    }
+}
+
+struct OpenKodaView: View {
+    let icon: KodaIconStyle
+    @Environment(\.widgetFamily) private var family
+
+    private static let url = URL(string: "koda://open")!
+
+    var body: some View {
+        Group {
+            if family == .accessoryCircular { circular } else { small }
+        }
+        .widgetURL(Self.url)
+        .accessibilityLabel("Open Koda")
+    }
+
+    private var circular: some View {
+        ZStack {
+            AccessoryWidgetBackground()
+            switch icon {
+            case .appIcon:
+                Image("KodaIcon")
+                    .resizable()
+                    .widgetAccentedRenderingMode(.fullColor)
+                    .scaledToFit()
+                    .clipShape(.circle)
+                    .padding(4)
+            case .heart:
+                Image(systemName: "heart.fill")
+                    .font(.title2.weight(.semibold))
+                    .widgetAccentable()
+            }
+        }
+        .containerBackground(for: .widget) { Color.clear }
+    }
+
+    private var small: some View {
+        Group {
+            switch icon {
+            case .appIcon:
+                Image("KodaIcon")
+                    .resizable()
+                    .widgetAccentedRenderingMode(.fullColor)
+                    .scaledToFit()
+                    .padding(6)
+            case .heart:
+                Image(systemName: "heart.fill")
+                    .font(.system(size: 56, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .widgetAccentable()
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .containerBackground(for: .widget) {
+            if icon == .heart {
+                LinearGradient(colors: [.kodaLight, .koda], startPoint: .topLeading, endPoint: .bottomTrailing)
+            } else {
+                Color.clear
+            }
+        }
     }
 }
 

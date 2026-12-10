@@ -369,6 +369,8 @@ final class AppModel {
             recognizingLink = link
             return true
         }
+        // koda://open: what the Koda Icon widget sends. Opening the app was all it asked.
+        if url.scheme?.lowercased() == "koda", url.host?.lowercased() == "open" { return true }
         guard let link = YouTubeLink(url) else { return false }
         openLink(link)
         return true
