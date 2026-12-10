@@ -221,7 +221,8 @@ struct OpenKodaView: View {
 
     private var circular: some View {
         ZStack {
-            AccessoryWidgetBackground()
+            // The heart stands alone; the Koda icon keeps the round plate.
+            if icon == .appIcon { AccessoryWidgetBackground() }
             switch icon {
             case .appIcon:
                 Image("KodaIcon")
@@ -250,19 +251,13 @@ struct OpenKodaView: View {
                     .padding(6)
             case .heart:
                 Image(systemName: "heart.fill")
-                    .font(.system(size: 56, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .font(.system(size: 64, weight: .semibold))
+                    .foregroundStyle(.red)
                     .widgetAccentable()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .containerBackground(for: .widget) {
-            if icon == .heart {
-                LinearGradient(colors: [.kodaLight, .koda], startPoint: .topLeading, endPoint: .bottomTrailing)
-            } else {
-                Color.clear
-            }
-        }
+        .containerBackground(for: .widget) { Color.clear }
     }
 }
 
