@@ -7,7 +7,7 @@ public struct AudioProfile: Codable, Hashable, Sendable {
     public var bpm: Double
     /// Share of the energy below about 150 Hz, 0...1.
     public var bass: Double
-    /// Share of the energy above about 2 kHz, 0...1.
+    /// Share of the energy in the highs (roughly above 1.5 kHz), 0...1.
     public var bright: Double
     /// Hits per second (drums, syllables): high for fast rap, low for ballads.
     public var onsets: Double
@@ -24,10 +24,10 @@ public struct AudioProfile: Codable, Hashable, Sendable {
         let hop = max(1, Int(sampleRate / 40))
         let frames = samples.count / hop
         guard frames >= 400 else { return nil }
-        // One-pole low-passes: ~150 Hz for the bass, ~2 kHz for the split to brightness.
+        // One-pole low-passes: ~150 Hz for the bass; two in a row at ~1 kHz, taken off the signal, for the highs.
         let lowAlpha = Float(1 - exp(-2 * Double.pi * 150 / sampleRate))
-        let midAlpha = Float(1 - exp(-2 * Double.pi * 2000 / sampleRate))
-        var low: Float = 0, mid: Float = 0
+        let midAlpha = Float(1 - exp(-2 * Double.pi * 1000 / sampleRate))
+        var low: Float = 0, mid: Float = 0, mid2: Float = 0
         var total = 0.0, bassEnergy = 0.0, highEnergy = 0.0
         var envelope = [Double](repeating: 0, count: frames)
         for frame in 0..<frames {
@@ -36,7 +36,8 @@ public struct AudioProfile: Codable, Hashable, Sendable {
                 let x = samples[i]
                 low += lowAlpha * (x - low)
                 mid += midAlpha * (x - mid)
-                let high = x - mid
+                mid2 += midAlpha * (mid - mid2)
+                let high = x - mid2
                 sum += Double(x * x)
                 bassEnergy += Double(low * low)
                 highEnergy += Double(high * high)
