@@ -264,6 +264,8 @@ public final class Player {
     public var onItemHeard: ((QueueItem, TimeInterval) -> Void)?
     /// Songs the listener asked not to be offered; radio and autoplay leave them out.
     public var isUnwanted: ((Song) -> Bool)?
+    /// Where the queue's next songs come from when it runs out, instead of the last song's radio: set by a Personal Radio, cleared by anything else that starts playback.
+    public var radioSource: (@MainActor () async -> [Song])?
     /// Loads artwork for the lock screen; set by the app, which owns image decoding.
     public var artworkLoader: (@MainActor (URL) async -> MPMediaItemArtwork?)?
     /// The song's animated covers for the Lock Screen, keyed by Now Playing property
@@ -400,6 +402,7 @@ public final class Player {
     /// Replace the queue and play from `index`.
     public func play(_ songs: [Song], startAt index: Int = 0, shuffled: Bool = false) {
         guard !songs.isEmpty else { return }
+        radioSource = nil
         queue.replace(with: songs, startAt: index, shuffled: shuffled)
         retried = []
         wantsToPlay = true
@@ -1222,13 +1225,18 @@ public final class Player {
         let anchor = queue.current?.id
         Task {
             defer { extendingWithRadio = false }
-            guard let radio = try? await music.radio(for: last.song.id) else {
+            let upcoming: [Song]
+            if let radioSource {
+                upcoming = await radioSource()
+            } else if let radio = try? await music.radio(for: last.song.id) {
+                upcoming = radio.songs
+            } else {
                 if thenAdvance { pause(from: "the queue ending with no radio") }
                 return
             }
             guard queue.current?.id == anchor else { return }
             let known = Set(queue.items.suffix(100).map(\.song.id))
-            let fresh = radio.songs.filter { !known.contains($0.id) && isUnwanted?($0) != true }
+            let fresh = upcoming.filter { !known.contains($0.id) && isUnwanted?($0) != true }
             guard !fresh.isEmpty else { return }
             queue.append(fresh)
             persistQueue()

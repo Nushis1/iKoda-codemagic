@@ -102,6 +102,11 @@ public final class AudioStore: @unchecked Sendable {
         }
     }
 
+    /// The song's file when every byte of it is here, for reading it (analysis); nil otherwise.
+    public func completeFileURL(_ videoId: String) -> URL? {
+        lock.withLock { entries[videoId]?.isComplete == true ? fileURL(videoId) : nil }
+    }
+
     func fileURL(_ videoId: String) -> URL { directory.appending(path: "\(videoId).m4a") }
 
     /// The song as a stream from its file, when every byte of it is here.

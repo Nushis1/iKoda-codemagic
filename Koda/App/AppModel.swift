@@ -22,6 +22,8 @@ final class AppModel {
     let discover: DiscoverModel
     /// Koda Wrapped: the day listening started (kept in the Keychain) and which month the listener has seen.
     let wrapped = WrappedModel()
+    /// The radios the listener made by rating songs (kept in the Keychain).
+    let radios = PersonalRadios()
     let settings = AppSettings()
     let downloads: Downloads
     let lastFM: LastFM
@@ -198,6 +200,7 @@ final class AppModel {
             guard let self else { return [:] }
             return await LockScreenAnimatedArt.artwork(for: song, app: self)
         }
+        radios.attach(downloads: downloads, player: player, library: library)
         connectAccounts()
         if settings.mode == .video { selectedTab = .videos }
         // A reinstall finds the copy the last install left in the Keychain and takes it back.

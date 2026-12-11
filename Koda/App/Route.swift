@@ -14,6 +14,8 @@ enum Route: Hashable {
     case userPlaylist(UUID)
     /// Listening statistics in full.
     case stats
+    /// The radios the listener taught by rating songs.
+    case personalRadios
     /// Every play, by day.
     case history
     /// A YouTube video's watch page.
@@ -62,6 +64,7 @@ extension View {
             case .shelf(let shelf): ShelfGridView(shelf: shelf)
             case .userPlaylist(let id): UserPlaylistView(id: id)
             case .stats: StatsView()
+            case .personalRadios: PersonalRadiosView()
             case .history: HistoryView()
             case .video(let video): VideoWatchView(video: video)
             case .channel(let id, let name): ChannelView(channelId: id, name: name)
