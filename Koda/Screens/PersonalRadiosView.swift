@@ -20,10 +20,7 @@ struct PersonalRadiosView: View {
         List {
             ForEach(radios.radios) { radio in
                 HStack(spacing: 14) {
-                    Image(systemName: "dot.radiowaves.left.and.right")
-                        .font(.title2)
-                        .foregroundStyle(.tint)
-                        .frame(width: 36)
+                    RadioMark(name: radio.name).frame(width: 48, height: 48)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(radio.name).font(.headline)
                         Text(radio.isReady ? "\(radio.seeds.count) liked songs" + (radio.style == nil ? "" : " · sound learned") : "Rate songs to start it")
@@ -124,7 +121,101 @@ private struct RadioSoundSheet: View {
     }
 }
 
-private struct NewRadioSheet: View {
+/// A radio's cover: a soft gradient from its name, with its first letter.
+struct RadioMark: View {
+    let name: String
+
+    var body: some View {
+        let hue = Double(name.unicodeScalars.reduce(7) { ($0 &* 31 &+ Int($1.value)) % 360 }) / 360
+        RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .fill(LinearGradient(colors: [Color(hue: hue, saturation: 0.55, brightness: 0.9),
+                                          Color(hue: (hue + 0.08).truncatingRemainder(dividingBy: 1), saturation: 0.7, brightness: 0.6)],
+                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+            .overlay {
+                Text(name.prefix(1).uppercased())
+                    .font(.system(.title, design: .rounded, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.95))
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// The Radio tab's shelf of the listener's own radios: tap one to play it, "New" to make another.
+struct PersonalRadiosShelf: View {
+    @Environment(AppModel.self) private var app
+    @Environment(Library.self) private var library
+    @Environment(Player.self) private var player
+    @State private var starting: UUID?
+    @State private var failed = false
+    @State private var rating: PersonalRadiosView.RatingTarget?
+    @State private var creating = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "Personal Radios", strapline: "Taught by the songs you like", seeAll: .personalRadios)
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: 14) {
+                    ForEach(app.radios.radios) { radio in
+                        Button { open(radio) } label: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                RadioMark(name: radio.name)
+                                    .frame(width: 128, height: 128)
+                                    .overlay { if starting == radio.id { ProgressView().tint(.white) } }
+                                Text(radio.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                                Text(radio.isReady ? "\(radio.seeds.count) songs" : "Rate songs")
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
+                            .frame(width: 128, alignment: .leading)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if app.radios.canMakeAnother {
+                        Button { creating = true } label: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .strokeBorder(.tertiary, style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
+                                    .frame(width: 128, height: 128)
+                                    .overlay { Image(systemName: "plus").font(.title2).foregroundStyle(.secondary) }
+                                Text("New Radio").font(.subheadline.weight(.semibold))
+                                Text(" ").font(.footnote)
+                            }
+                            .frame(width: 128, alignment: .leading)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            .contentMargins(.horizontal, Platform.isMac ? 0 : 20, for: .scrollContent)
+            .padding(.horizontal, Platform.isMac ? 0 : -20)
+        }
+        .sheet(isPresented: $creating) {
+            NewRadioSheet { radio in rating = PersonalRadiosView.RatingTarget(id: radio.id) }
+        }
+        .sheet(item: $rating) { target in
+            RadioRatingView(radioID: target.id).appEnvironment(app)
+        }
+        .alert("Couldn't Start the Radio", isPresented: $failed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Koda found no songs for it right now. Check your connection, or rate more songs.")
+        }
+    }
+
+    private func open(_ radio: PersonalRadio) {
+        guard radio.isReady else { rating = PersonalRadiosView.RatingTarget(id: radio.id); return }
+        starting = radio.id
+        Task {
+            let started = await app.radios.play(radio.id, player: player, music: app.music, library: library)
+            starting = nil
+            if started { app.isNowPlayingPresented = true } else { failed = true }
+        }
+    }
+}
+
+struct NewRadioSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""

@@ -200,7 +200,7 @@ final class AppModel {
             guard let self else { return [:] }
             return await LockScreenAnimatedArt.artwork(for: song, app: self)
         }
-        radios.attach(downloads: downloads, player: player, library: library)
+        radios.attach(downloads: downloads, player: player, library: library, music: music)
         connectAccounts()
         if settings.mode == .video { selectedTab = .videos }
         // A reinstall finds the copy the last install left in the Keychain and takes it back.

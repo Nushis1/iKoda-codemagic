@@ -64,6 +64,14 @@ struct RadioView: View {
 
     @ViewBuilder
     private var sections: some View {
+        VStack(alignment: .leading, spacing: 30) {
+            PersonalRadiosShelf()
+            ownStations
+        }
+    }
+
+    @ViewBuilder
+    private var ownStations: some View {
         if isEmpty {
             ContentUnavailableView {
                 Label("No Stations Yet", systemImage: "dot.radiowaves.left.and.right")

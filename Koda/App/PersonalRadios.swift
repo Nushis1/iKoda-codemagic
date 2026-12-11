@@ -45,6 +45,8 @@ final class PersonalRadios {
     static let maxRadios = 8
 
     @ObservationIgnored private var downloads: Downloads?
+    @ObservationIgnored private var music: YouTubeMusic?
+    @ObservationIgnored private var toppingUp = false
     @ObservationIgnored private weak var player: Player?
     @ObservationIgnored private weak var library: Library?
     /// The radio now playing, and what it offered: song id → whether its sound passed the check (nil: not checked).
@@ -55,7 +57,8 @@ final class PersonalRadios {
     @ObservationIgnored private var candidateProfiles: [String: AudioProfile?] = [:]
 
     /// Wires the radios to downloads and to what the player does; called once by the app.
-    func attach(downloads: Downloads, player: Player, library: Library) {
+    func attach(downloads: Downloads, player: Player, library: Library, music: YouTubeMusic) {
+        self.music = music
         self.downloads = downloads
         self.player = player
         self.library = library
@@ -125,6 +128,29 @@ final class PersonalRadios {
         if player?.radioSource == nil { active = nil; offered = [:] }
         playing = song
         heard[song.id] = 0
+        topUp()
+    }
+
+    /// The last 100 songs played or queued: a radio does not repeat what was just heard.
+    private func recent() -> Set<String> {
+        var ids = Set(library?.history.prefix(100).map(\.song.id) ?? [])
+        ids.formUnion(player?.queue.items.suffix(100).map(\.song.id) ?? [])
+        return ids
+    }
+
+    /// Keeps the queue stocked while the radio plays: under six songs left, more of the radio's style are added.
+    private func topUp() {
+        guard let id = active, !toppingUp, let player, let library, let music, player.radioSource != nil,
+              player.queue.upcoming.count < 6 else { return }
+        toppingUp = true
+        Task {
+            defer { toppingUp = false }
+            let more = await songs(for: id, music: music, library: library, known: recent())
+            guard active == id, player.radioSource != nil else { return }
+            let known = recent()
+            let fresh = more.filter { !known.contains($0.id) }.prefix(10)
+            if !fresh.isEmpty { player.addToQueue(Array(fresh)) }
+        }
     }
 
     private func judge(_ song: Song, in id: UUID) {
@@ -195,13 +221,13 @@ final class PersonalRadios {
 
     /// Plays the radio, and keeps it going from its seeds when the queue runs out.
     func play(_ id: UUID, player: Player, music: YouTubeMusic, library: Library) async -> Bool {
-        let first = await songs(for: id, music: music, library: library)
+        let first = await songs(for: id, music: music, library: library, known: Set(library.history.prefix(100).map(\.song.id)))
         guard !first.isEmpty else { return false }
         active = id
         player.play(first)
         player.radioSource = { [weak self, weak player] in
-            let known = Set(player?.queue.items.suffix(100).map(\.song.id) ?? [])
-            return await self?.songs(for: id, music: music, library: library, known: known) ?? []
+            guard let self else { return [] }
+            return await self.songs(for: id, music: music, library: library, known: self.recent())
         }
         return true
     }
