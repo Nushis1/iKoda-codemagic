@@ -66,4 +66,19 @@ import Testing
         let old = try JSONDecoder().decode(Library.Snapshot.self, from: Data("{}".utf8))
         #expect(!old.likedLocked)
     }
+
+    @Test func thumbsTeachWithoutLiking() {
+        var taste = DiscoverTaste()
+        let song = Song(id: "t", title: "t", artistLine: "X")
+        taste.thumb(true, song: song)
+        #expect(taste.thumbs["t"] == true)
+        #expect(taste.seeds.map(\.id) == ["t"])
+        #expect(taste.score(of: song) == 1)
+        taste.thumb(false, song: song)
+        #expect(taste.seeds.isEmpty)
+        #expect(taste.score(of: song) == -1)
+        taste.thumb(nil, song: song)
+        #expect(taste.thumbs.isEmpty)
+        #expect(taste.score(of: song) == 0)
+    }
 }

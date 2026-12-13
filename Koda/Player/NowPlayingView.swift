@@ -83,6 +83,7 @@ struct NowPlayingView: View {
                     pill("Lyrics", .lyrics)
                 }
                 Spacer()
+                AirPlayButton().frame(width: 44, height: 44)
                 moreButton
             }
             .padding(.top, 8)
@@ -125,7 +126,6 @@ struct NowPlayingView: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .overlay(alignment: .trailing) { AirPlayButton().frame(width: 52, height: 40) }
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 8)
@@ -138,22 +138,26 @@ struct NowPlayingView: View {
         VStack(spacing: 0) {
             HStack {
                 if let song = player.current {
-                    Menu { NotInterestedMenu(song: song) } label: {
-                        Image(systemName: "hand.thumbsdown").font(.title3).frame(width: 52, height: 44)
+                    let thumb = library.thumb(of: song)
+                    Button {
+                        library.setThumb(thumb == false ? nil : false, for: song)
+                        if thumb != false { player.next() }
+                    } label: {
+                        Image(systemName: thumb == false ? "hand.thumbsdown.fill" : "hand.thumbsdown")
+                            .font(.title3).frame(width: 52, height: 44)
                     }
-                    .accessibilityLabel("Suggest Less")
+                    .buttonStyle(.plain)
+                    .sensoryFeedback(.impact(weight: .light), trigger: thumb)
+                    .accessibilityLabel(thumb == false ? "Undo Dislike" : "Dislike")
                     Spacer()
                     PlayerWaveform(isPlaying: player.wantsToPlay)
                     Spacer()
-                    let liked = library.isLiked(song)
-                    Button { library.toggleLike(song) } label: {
-                        Image(systemName: liked ? "hand.thumbsup.fill" : "hand.thumbsup")
+                    Button { library.setThumb(thumb == true ? nil : true, for: song) } label: {
+                        Image(systemName: thumb == true ? "hand.thumbsup.fill" : "hand.thumbsup")
                             .font(.title3).frame(width: 52, height: 44)
-                            .foregroundStyle(liked ? Color.pink : .white)
                     }
                     .buttonStyle(.plain)
-                    .sensoryFeedback(.impact(weight: .light), trigger: liked)
-                    .accessibilityLabel(liked ? "Unlike" : "Like")
+                    .accessibilityLabel(thumb == true ? "Undo Thumbs Up" : "Thumbs Up")
                 }
             }
             if let song = player.current, app.downloads.state(of: song) == .downloaded {

@@ -300,6 +300,16 @@ public final class Library {
         save()
     }
 
+    public func thumb(of song: Song) -> Bool? { discover.thumbs[song.id] }
+
+    /// A thumb in the player: it teaches Home, mixes and Discover, and is not a like. A thumb down also turns the song down for good.
+    public func setThumb(_ value: Bool?, for song: Song) {
+        let before = discover.thumbs[song.id]
+        discover.thumb(value, song: song)
+        if value == false { hide(song) } else if before == false { unhide(song) }
+        save()
+    }
+
     public func clearDiscover() {
         discover = DiscoverTaste()
         save()
