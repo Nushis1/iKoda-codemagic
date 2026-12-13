@@ -116,6 +116,13 @@ struct SettingsView: View {
                     } label: {
                         SettingLabel("Appearance", systemImage: "circle.lefthalf.filled", tint: .blue)
                     }
+                    if !Platform.isMac {
+                        NavigationLink {
+                            PlayerStyleView()
+                        } label: {
+                            SettingLabel("Music Player", systemImage: "rectangle.portrait.on.rectangle.portrait.fill", tint: .indigo)
+                        }
+                    }
                     Toggle(isOn: $settings.animatesPlayerBackground) {
                         SettingLabel("Moving Player Colours", systemImage: "wand.and.stars", tint: .orange)
                     }

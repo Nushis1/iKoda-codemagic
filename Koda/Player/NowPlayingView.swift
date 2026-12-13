@@ -65,8 +65,108 @@ struct NowPlayingView: View {
         .playlistPicker(whenOnTop: true)
     }
 
-    /// The phone's player: one column, the cover giving way to lyrics or the queue.
+    /// The phone's player: Modern's cover page when chosen, otherwise the classic column.
+    @ViewBuilder
     private var tallLayout: some View {
+        if app.settings.playerStyle == .modern, panel == .artwork { modernLayout } else { classicLayout }
+    }
+
+    /// The Modern cover page: pills on top, the cover, title with add and like, the transport
+    /// between shuffle and repeat, and thumbs either side of a waveform.
+    private var modernLayout: some View {
+        VStack(spacing: 0) {
+            HStack {
+                closeButton
+                Spacer()
+                HStack(spacing: 10) {
+                    pill("Queue", .queue)
+                    pill("Lyrics", .lyrics)
+                }
+                Spacer()
+                moreButton
+            }
+            .padding(.top, 8)
+            Spacer(minLength: 12)
+            bigArtwork
+            Spacer(minLength: 12)
+            songLines(title: .title2.bold(), byline: .title3, showsAdd: true)
+            if case .failed(let message) = player.phase {
+                FailureBanner(message: message) { player.resume() }
+                    .padding(.top, 12)
+            }
+            Scrubber()
+                .padding(.top, 20)
+            HStack(spacing: 0) {
+                modeButton("shuffle", on: player.isShuffled, label: "Shuffle") { player.setShuffle(!player.isShuffled) }
+                TransportControls()
+                modeButton(player.repeatMode == .one ? "repeat.1" : "repeat", on: player.repeatMode != .off, label: "Repeat") { player.cycleRepeat() }
+            }
+            .padding(.vertical, 18)
+            HStack {
+                if let song = player.current {
+                    Menu { NotInterestedMenu(song: song) } label: {
+                        Image(systemName: "hand.thumbsdown").font(.title3).frame(width: 52, height: 44)
+                    }
+                    .accessibilityLabel("Suggest Less")
+                    Spacer()
+                    PlayerWaveform(isPlaying: player.wantsToPlay)
+                    Spacer()
+                    let liked = library.isLiked(song)
+                    Button { library.toggleLike(song) } label: {
+                        Image(systemName: liked ? "hand.thumbsup.fill" : "hand.thumbsup")
+                            .font(.title3).frame(width: 52, height: 44)
+                            .foregroundStyle(liked ? Color.pink : .white)
+                    }
+                    .buttonStyle(.plain)
+                    .sensoryFeedback(.impact(weight: .light), trigger: liked)
+                    .accessibilityLabel(liked ? "Unlike" : "Like")
+                }
+            }
+            if let song = player.current, app.downloads.state(of: song) == .downloaded {
+                Text("Saved on this device").font(.footnote).foregroundStyle(.white.opacity(0.6)).padding(.top, 6)
+            }
+            Button { setPanel(.queue) } label: {
+                VStack(spacing: 4) {
+                    Capsule().fill(.white.opacity(0.4)).frame(width: 36, height: 5)
+                    Text("Queue").font(.footnote).foregroundStyle(.white.opacity(0.7))
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 10)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 24)
+        .padding(.bottom, 8)
+        .overlay {
+            if player.current != nil { floatingArtwork }
+        }
+    }
+
+    private func pill(_ title: String, _ target: Panel) -> some View {
+        Button(title) { setPanel(target) }
+            .font(.subheadline.weight(.semibold))
+            .padding(.horizontal, 16)
+            .frame(height: 36)
+            .background(.white.opacity(0.16), in: .capsule)
+            .buttonStyle(.plain)
+    }
+
+    private func modeButton(_ symbol: String, on: Bool, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(on ? Color.white : .white.opacity(0.55))
+                .frame(width: 44, height: 44)
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// The classic phone player: one column, the cover giving way to lyrics or the queue.
+    private var classicLayout: some View {
             VStack(spacing: 0) {
                 topBar
                 switch panel {
@@ -167,14 +267,7 @@ struct NowPlayingView: View {
                 // A page on the Mac: the toolbar's back button and Esc close it.
                 Color.clear.frame(width: 44, height: 44)
             } else {
-                // Bare symbols, as the transport's are: nothing behind them but a soft circle while held.
-                Button { close() } label: {
-                    Image(systemName: "chevron.down")
-                        .font(.title3.weight(.semibold))
-                        .frame(width: 44, height: 44)
-                }
-                .buttonStyle(TransportButtonStyle(diameter: 44))
-                .accessibilityLabel("Close")
+                closeButton
             }
             Spacer()
             if app.sleepTimer.isActive {
@@ -187,28 +280,44 @@ struct NowPlayingView: View {
                 }
             }
             Spacer()
-            if let song = player.current {
-                Menu {
-                    SongMenuItems(song: song)
-                    Section {
-                        SleepTimerMenu()
-                        PlaybackSpeedMenu()
-                        if panel == .lyrics { LyricsTimingMenu(songId: song.id) }
-                    }
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.title3.weight(.semibold))
-                        .frame(width: 44, height: 44)
-                }
-                .buttonStyle(TransportButtonStyle(diameter: 44))
-                .menuIndicator(.hidden)
-                .accessibilityLabel("More")
-            } else {
-                Color.clear.frame(width: 44, height: 44)
-            }
+            moreButton
         }
         .padding(.top, 8)
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: app.sleepTimer.isActive)
+    }
+
+    /// Bare symbols, as the transport's are: nothing behind them but a soft circle while held.
+    private var closeButton: some View {
+        Button { close() } label: {
+            Image(systemName: "chevron.down")
+                .font(.title3.weight(.semibold))
+                .frame(width: 44, height: 44)
+        }
+        .buttonStyle(TransportButtonStyle(diameter: 44))
+        .accessibilityLabel("Close")
+    }
+
+    @ViewBuilder
+    private var moreButton: some View {
+        if let song = player.current {
+            Menu {
+                SongMenuItems(song: song)
+                Section {
+                    SleepTimerMenu()
+                    PlaybackSpeedMenu()
+                    if panel == .lyrics { LyricsTimingMenu(songId: song.id) }
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.title3.weight(.semibold))
+                    .frame(width: 44, height: 44)
+            }
+            .buttonStyle(TransportButtonStyle(diameter: 44))
+            .menuIndicator(.hidden)
+            .accessibilityLabel("More")
+        } else {
+            Color.clear.frame(width: 44, height: 44)
+        }
     }
 
     /// Where the big cover goes. The cover itself is `floatingArtwork`, drawn once over
@@ -262,7 +371,7 @@ struct NowPlayingView: View {
 
     /// Title, byline and like button. A new song's lines fade in over the last one's, and
     /// lines too long to fit scroll sideways, as in Music.
-    private func songLines(title: Font, byline: Font) -> some View {
+    private func songLines(title: Font, byline: Font, showsAdd: Bool = false) -> some View {
         ZStack {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -271,6 +380,12 @@ struct NowPlayingView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if let song = player.current {
+                    if showsAdd {
+                        Button { app.addToPlaylist([song]) } label: {
+                            Image(systemName: "plus").font(.title3.weight(.semibold)).frame(width: 40, height: 44)
+                        }
+                        .accessibilityLabel("Add to Playlist")
+                    }
                     LikeButton(song: song)
                 }
             }

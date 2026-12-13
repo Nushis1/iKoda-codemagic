@@ -119,6 +119,7 @@ final class AppSettings {
     var theme: Theme { didSet { defaults.set(theme.rawValue, forKey: Keys.theme) } }
     /// The cover's colours drift behind Now Playing; off, they hold still.
     var animatesPlayerBackground: Bool { didSet { defaults.set(animatesPlayerBackground, forKey: Keys.animatedBackground) } }
+    var playerStyle: PlayerStyle { didSet { defaults.set(playerStyle.rawValue, forKey: Keys.playerStyle) } }
     var animatedArt: AnimatedArt { didSet { defaults.set(animatedArt.rawValue, forKey: Keys.animatedArt) } }
     /// YouTube Music's charts as a row on Home: the one row there not built from the listener.
     var showsChartsOnHome: Bool { didSet { defaults.set(showsChartsOnHome, forKey: Keys.homeCharts) } }
@@ -179,6 +180,7 @@ final class AppSettings {
         static let theme = "koda.theme"
         static let animatedBackground = "koda.player.animatedBackground"
         static let animatedArt = "koda.player.animatedArt"
+        static let playerStyle = "koda.player.style"
         static let homeCharts = "koda.home.charts"
         static let lyricsOrder = "koda.lyrics.order"
         static let lyricsDisabled = "koda.lyrics.disabled"
@@ -212,6 +214,7 @@ final class AppSettings {
         theme = d.string(forKey: Keys.theme).flatMap(Theme.init(rawValue:)) ?? .system
         animatesPlayerBackground = d.object(forKey: Keys.animatedBackground) as? Bool ?? true
         // Wi-Fi only to begin with: a new album's loop is a few megabytes, about a song's worth.
+        playerStyle = d.string(forKey: Keys.playerStyle).flatMap(PlayerStyle.init(rawValue:)) ?? .classic
         animatedArt = d.string(forKey: Keys.animatedArt).flatMap(AnimatedArt.init(rawValue:)) ?? .wifiOnly
         showsChartsOnHome = d.object(forKey: Keys.homeCharts) as? Bool ?? true
         // Services added in a later version join at the end of a saved order.
