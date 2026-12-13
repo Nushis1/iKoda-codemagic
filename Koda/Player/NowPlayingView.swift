@@ -65,10 +65,10 @@ struct NowPlayingView: View {
         .playlistPicker(whenOnTop: true)
     }
 
-    /// The phone's player: Modern's cover page when chosen, otherwise the classic column.
+    /// The phone's player: Modern when chosen, otherwise the classic column.
     @ViewBuilder
     private var tallLayout: some View {
-        if app.settings.playerStyle == .modern, panel == .artwork { modernLayout } else { classicLayout }
+        if app.settings.playerStyle == .modern { modernLayout } else { classicLayout }
     }
 
     /// The Modern cover page: pills on top, the cover, title with add and like, the transport
@@ -86,10 +86,21 @@ struct NowPlayingView: View {
                 moreButton
             }
             .padding(.top, 8)
-            Spacer(minLength: 12)
-            bigArtwork
-            Spacer(minLength: 12)
-            songLines(title: .title2.bold(), byline: .title3, showsAdd: true)
+            switch panel {
+            case .artwork:
+                Spacer(minLength: 12)
+                bigArtwork
+                Spacer(minLength: 12)
+                songLines(title: .title2.bold(), byline: .title3, showsAdd: true)
+            case .lyrics:
+                compactHeader
+                LyricsPanel()
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+            case .queue:
+                compactHeader
+                QueuePanel()
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
             if case .failed(let message) = player.phase {
                 FailureBanner(message: message) { player.resume() }
                     .padding(.top, 12)
@@ -102,6 +113,29 @@ struct NowPlayingView: View {
                 modeButton(player.repeatMode == .one ? "repeat.1" : "repeat", on: player.repeatMode != .off, label: "Repeat") { player.cycleRepeat() }
             }
             .padding(.vertical, 18)
+            // The thumbs and waveform are for the cover page; lyrics and the queue keep the room.
+            if panel == .artwork { modernThumbsRow }
+            Button { setPanel(panel == .queue ? .artwork : .queue) } label: {
+                VStack(spacing: 4) {
+                    Capsule().fill(.white.opacity(0.4)).frame(width: 36, height: 5)
+                    Text("Queue").font(.footnote).foregroundStyle(.white.opacity(0.7))
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 10)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .overlay(alignment: .trailing) { AirPlayButton().frame(width: 52, height: 40) }
+        }
+        .padding(.horizontal, 24)
+        .padding(.bottom, 8)
+        .overlay {
+            if player.current != nil { floatingArtwork }
+        }
+    }
+
+    private var modernThumbsRow: some View {
+        VStack(spacing: 0) {
             HStack {
                 if let song = player.current {
                     Menu { NotInterestedMenu(song: song) } label: {
@@ -125,31 +159,19 @@ struct NowPlayingView: View {
             if let song = player.current, app.downloads.state(of: song) == .downloaded {
                 Text("Saved on this device").font(.footnote).foregroundStyle(.white.opacity(0.6)).padding(.top, 6)
             }
-            Button { setPanel(.queue) } label: {
-                VStack(spacing: 4) {
-                    Capsule().fill(.white.opacity(0.4)).frame(width: 36, height: 5)
-                    Text("Queue").font(.footnote).foregroundStyle(.white.opacity(0.7))
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 10)
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 8)
-        .overlay {
-            if player.current != nil { floatingArtwork }
         }
     }
 
     private func pill(_ title: String, _ target: Panel) -> some View {
-        Button(title) { setPanel(target) }
+        let active = panel == target
+        return Button(title) { setPanel(active ? .artwork : target) }
             .font(.subheadline.weight(.semibold))
+            .foregroundStyle(active ? Color.black : .white)
             .padding(.horizontal, 16)
             .frame(height: 36)
-            .background(.white.opacity(0.16), in: .capsule)
+            .background(active ? Color.white : .white.opacity(0.16), in: .capsule)
             .buttonStyle(.plain)
+            .accessibilityAddTraits(active ? .isSelected : [])
     }
 
     private func modeButton(_ symbol: String, on: Bool, label: String, action: @escaping () -> Void) -> some View {

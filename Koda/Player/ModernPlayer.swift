@@ -136,7 +136,7 @@ struct PlayerStyleView: View {
                 }
             }
             .padding(.top, 24)
-            Text("Modern puts Queue and Lyrics at the top, shows the cover as a rounded square, and adds shuffle, repeat, thumbs and a waveform. Classic is the player as it was. Playing a song shows the difference at once; lyrics and the queue look the same in both. On the iPad and Mac the player keeps its wide layout.")
+            Text("Modern puts Queue and Lyrics at the top, shows the cover as a rounded square, and adds shuffle, repeat, thumbs and a waveform. Classic is the player as it was. Lyrics and the queue follow the chosen look too. On the iPad and Mac the player keeps its wide layout.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 24)
