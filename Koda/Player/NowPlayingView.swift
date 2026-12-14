@@ -78,12 +78,12 @@ struct NowPlayingView: View {
             HStack {
                 closeButton
                 Spacer()
-                HStack(spacing: 10) {
+                HStack(spacing: 6) {
                     pill("Queue", .queue)
+                    AirPlayButton().frame(width: 40, height: 40)
                     pill("Lyrics", .lyrics)
                 }
                 Spacer()
-                AirPlayButton().frame(width: 44, height: 44)
                 moreButton
             }
             .padding(.top, 8)

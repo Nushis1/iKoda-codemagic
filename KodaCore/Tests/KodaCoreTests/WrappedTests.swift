@@ -75,4 +75,17 @@ import Testing
                                                     dailyListening: [:], calendar: calendar))
         #expect(wrapped.seconds == 100)
     }
+
+    @Test func dayPlaysHasACellPerDayAndAddsUpToThePlays() throws {
+        let period = WrappedPeriod(index: 0, origin: date(2026, 3, 1, 0), calendar: calendar)
+        let history = [
+            PlayEvent(song: song("a"), date: date(2026, 3, 1, 10)),
+            PlayEvent(song: song("b"), date: date(2026, 3, 1, 11)),
+            PlayEvent(song: song("c"), date: date(2026, 3, 5, 9)),
+        ]
+        let wrapped = try #require(KodaWrapped.make(period: period, history: history, dailyListening: [:], calendar: calendar))
+        #expect(wrapped.dayPlays.count == wrapped.totalDays)
+        #expect(wrapped.dayPlays.reduce(0, +) == 3)
+        #expect(wrapped.dayPlays[0] == 2 && wrapped.dayPlays[4] == 1)
+    }
 }

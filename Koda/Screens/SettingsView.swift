@@ -118,6 +118,13 @@ struct SettingsView: View {
                     }
                     if !Platform.isMac {
                         NavigationLink {
+                            WrappedSettingsView()
+                        } label: {
+                            SettingLabel("Koda Wrapped", systemImage: "sparkles", tint: .pink)
+                        }
+                    }
+                    if !Platform.isMac {
+                        NavigationLink {
                             PlayerStyleView()
                         } label: {
                             SettingLabel("Music Player", systemImage: "rectangle.portrait.on.rectangle.portrait.fill", tint: .indigo)
@@ -588,6 +595,7 @@ struct BackupSettingsView: View {
     @Environment(AppModel.self) private var app
     @Environment(Library.self) private var library
     @State private var automatic: KeychainBackup.Info?
+    @State private var keychain: [KeychainUsage.Row] = []
     @State private var pendingAutomaticRestore = false
     @State private var exportDocument: LibraryBackupDocument?
     @State private var importing = false
@@ -602,6 +610,7 @@ struct BackupSettingsView: View {
                     app.settings.keepsAutomaticBackup = on
                     if on { app.automaticBackup.save() } else { app.automaticBackup.delete() }
                     automatic = app.automaticBackup.latest
+                    keychain = KeychainUsage.read()
                 })) {
                     Label("Keep a Copy on This iPhone", systemImage: "externaldrive.badge.checkmark")
                 }
@@ -638,6 +647,20 @@ struct BackupSettingsView: View {
                 Text("Each time you leave Koda, your library is saved to the iPhone's Keychain, which stays when an app is deleted. After you install Koda again, every profile comes back by itself: its liked songs, history, stats, playlists (and their Face ID locks), search history and blocked phrases. Accounts signed in to YouTube Music reconnect too. It works only when Koda is installed again with the same Apple ID, and it stays on this iPhone (not in iCloud). Profile photos are not kept. Turning it off deletes the copy.")
             }
             Section {
+                ForEach(keychain) { row in
+                    LabeledContent(row.title, value: ByteCountFormatter.string(fromByteCount: Int64(row.bytes), countStyle: .file))
+                }
+                LabeledContent("Total") {
+                    Text(ByteCountFormatter.string(fromByteCount: Int64(keychain.reduce(0) { $0 + $1.bytes }), countStyle: .file))
+                        .fontWeight(.semibold)
+                }
+                if keychain.isEmpty { Text("Nothing is kept in the Keychain yet.").foregroundStyle(.secondary) }
+            } header: {
+                Text("Keychain Used by Koda")
+            } footer: {
+                Text("The Keychain keeps the library backup, the Koda Wrapped start date, your Personal Radios and signed-in accounts, and they stay when Koda is deleted. Sizes are what Koda wrote there, not what the system reserves.")
+            }
+            Section {
                 Button {
                     if let data = library.backupData() { exportDocument = LibraryBackupDocument(data: data) }
                 } label: {
@@ -669,7 +692,7 @@ struct BackupSettingsView: View {
             }
         }
         .navigationTitle("Back Up and Restore")
-        .task { automatic = app.automaticBackup.latest }
+        .task { automatic = app.automaticBackup.latest; keychain = KeychainUsage.read() }
         .fileExporter(isPresented: Binding(get: { exportDocument != nil }, set: { if !$0 { exportDocument = nil } }),
                       document: exportDocument, contentType: .json,
                       defaultFilename: "Koda Library \(Date().formatted(.iso8601.year().month().day()))") { result in

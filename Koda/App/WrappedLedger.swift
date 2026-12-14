@@ -80,6 +80,13 @@ final class WrappedModel {
         return nil
     }
 
+    /// The month still going, so far: what the settings' preview shows. nil before the first play.
+    func current(in library: Library) -> KodaWrapped? {
+        guard let entry else { return nil }
+        let period = WrappedPeriod(index: WrappedPeriod.finished(origin: entry.start).count, origin: entry.start)
+        return library.wrapped(for: period)
+    }
+
     /// Every finished month with something played in it, newest first.
     func archive(in library: Library) -> [KodaWrapped] {
         finished.compactMap { library.wrapped(for: $0) }

@@ -60,6 +60,8 @@ public struct KodaWrapped: Sendable {
     /// Days with at least one play, and the length of the period in days.
     public let activeDays: Int
     public let totalDays: Int
+    /// Plays on each day of the period, from its first day: one cell per day of the calendar view.
+    public let dayPlays: [Int]
     /// The day with the most plays.
     public let busiestDay: Date?
     public let busiestDayPlays: Int
@@ -102,8 +104,11 @@ public struct KodaWrapped: Sendable {
         var seconds: TimeInterval = 0
         var day = calendar.startOfDay(for: period.start)
         var totalDays = 0
+        var dayPlays: [Int] = []
         while day < period.end, totalDays < 400 {
-            seconds += dailyListening[Library.dayKey(day, calendar: calendar)] ?? 0
+            let key = Library.dayKey(day, calendar: calendar)
+            seconds += dailyListening[key] ?? 0
+            dayPlays.append(perDay[key]?.plays ?? 0)
             totalDays += 1
             guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
             day = next
@@ -128,7 +133,7 @@ public struct KodaWrapped: Sendable {
 
         return KodaWrapped(period: period, plays: events.count, seconds: seconds, distinctSongs: songs.count,
                            distinctArtists: artists.count, topSongs: Array(topSongs), topArtists: Array(topArtists),
-                           activeDays: perDay.count, totalDays: totalDays, busiestDay: busiest?.date,
+                           activeDays: perDay.count, totalDays: totalDays, dayPlays: dayPlays, busiestDay: busiest?.date,
                            busiestDayPlays: busiest?.plays ?? 0, peakHour: peak?.offset, personality: personality)
     }
 }
